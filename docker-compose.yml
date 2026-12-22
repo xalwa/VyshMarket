@@ -1,0 +1,70 @@
+x-db: &database
+  image: postgres:16-alpine
+  environment:
+    POSTGRES_USER: market
+    POSTGRES_PASSWORD: local_market
+    POSTGRES_DB: market
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "market", "-d", "market"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  orders-db:
+    <<: *database
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+      - ./migrations/orders.sql:/docker-entrypoint-initdb.d/01-orders.sql:ro,z
+      - ./migrations/outbox.sql:/docker-entrypoint-initdb.d/02-outbox.sql:ro,z
+  payments-db:
+    <<: *database
+    volumes:
+      - payments-data:/var/lib/postgresql/data
+      - ./migrations/payments.sql:/docker-entrypoint-initdb.d/01-payments.sql:ro,z
+      - ./migrations/outbox.sql:/docker-entrypoint-initdb.d/02-outbox.sql:ro,z
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: market
+      RABBITMQ_DEFAULT_PASS: local_market
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:15672:15672"
+  orders:
+    build:
+      context: .
+      args: {SERVICE: orders}
+    environment:
+      DATABASE_URL: postgres://market:local_market@orders-db:5432/market?sslmode=disable
+      AMQP_URL: amqp://market:local_market@rabbitmq:5672/
+    depends_on:
+      orders-db: {condition: service_healthy}
+      rabbitmq: {condition: service_started}
+  payments:
+    build:
+      context: .
+      args: {SERVICE: payments}
+    environment:
+      DATABASE_URL: postgres://market:local_market@payments-db:5432/market?sslmode=disable
+      AMQP_URL: amqp://market:local_market@rabbitmq:5672/
+    depends_on:
+      payments-db: {condition: service_healthy}
+      rabbitmq: {condition: service_started}
+  gateway:
+    build:
+      context: .
+      args: {SERVICE: gateway}
+    environment:
+      ORDERS_URL: http://orders:8081
+      PAYMENTS_URL: http://payments:8082
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [orders, payments]
+
+volumes:
+  orders-data:
+  payments-data:
+  rabbit-data:

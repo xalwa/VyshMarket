@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "ВышМаркет",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "userId",
+      "value": "42"
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Создать счёт",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/accounts",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Пополнить на 1000 ₽",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/accounts/top-up",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 100000\n}"
+        }
+      }
+    },
+    {
+      "name": "Посмотреть баланс",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/accounts/balance",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Заказать худи за 700 ₽",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/orders",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 70000,\n  \"description\": \"Худи ФКН\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('orderId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Статус последнего заказа",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/orders/{{orderId}}",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Список заказов",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/orders",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Проверить остаток",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/accounts/balance",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Заказ при нехватке средств",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/orders",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 90000,\n  \"description\": \"Рюкзак\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) pm.collectionVariables.set('orderId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить отказ",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/orders/{{orderId}}",
+        "header": [
+          {
+            "key": "X-User-ID",
+            "value": "{{userId}}"
+          }
+        ]
+      }
+    }
+  ]
+}
